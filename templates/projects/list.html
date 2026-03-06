@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Mes Projets{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold"><i class="bi bi-folder me-2"></i>Mes Projets</h4>
+    <a href="/projects/create/" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Nouveau Projet
+    </a>
+</div>
+<div class="row row-cols-1 row-cols-md-3 g-3">
+    {% for project in projects %}
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title fw-bold">{{ project.title }}</h5>
+                <p class="text-muted">{{ project.description|truncatechars:100 }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <small class="text-muted">
+                        <i class="bi bi-people me-1"></i>{{ project.members.count }} membre(s)
+                    </small>
+                    <small class="text-muted">
+                        <i class="bi bi-list-task me-1"></i>{{ project.tasks.count }} tâche(s)
+                    </small>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent d-flex gap-2">
+                <a href="/projects/{{ project.id }}/" class="btn btn-outline-primary btn-sm flex-grow-1">
+                    <i class="bi bi-eye me-1"></i>Voir
+                </a>
+                {% if project.creator == user %}
+                <a href="/projects/{{ project.id }}/delete/" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-trash"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">
+            Aucun projet. <a href="/projects/create/">Créez votre premier projet !</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

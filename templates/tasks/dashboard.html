@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-3 sidebar p-3">
+        <h5 class="fw-bold mb-3"><i class="bi bi-funnel me-1"></i>Filtres</h5>
+        <form method="get">
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Statut</label>
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    <option value="todo" {% if request.GET.status == 'todo' %}selected{% endif %}>À faire</option>
+                    <option value="in_progress" {% if request.GET.status == 'in_progress' %}selected{% endif %}>En cours</option>
+                    <option value="done" {% if request.GET.status == 'done' %}selected{% endif %}>Terminé</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Projet</label>
+                <select name="project" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for project in projects %}
+                    <option value="{{ project.id }}" {% if request.GET.project == project.id|stringformat:'s' %}selected{% endif %}>
+                        {{ project.title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+
+        {% if user.role == 'professeur' %}
+        <hr>
+        <h6 class="fw-bold"><i class="bi bi-trophy text-warning me-1"></i>Évaluation Prime</h6>
+        <div class="card p-2 mt-2">
+            <small>Total tâches : <strong>{{ stats.total }}</strong></small>
+            <small>Dans les délais : <strong>{{ stats.done_on_time }}</strong></small>
+            <small>Taux : <strong>{{ stats.ratio }}%</strong></small>
+            <div class="mt-2">
+                {% if stats.prime == 100000 %}
+                    <span class="badge bg-success fs-6">🏆 100 000 FCFA</span>
+                {% elif stats.prime == 30000 %}
+                    <span class="badge bg-warning text-dark fs-6">⭐ 30 000 FCFA</span>
+                {% else %}
+                    <span class="badge bg-secondary">Pas de prime</span>
+                    <small class="d-block text-muted mt-1">Objectif: 90% dans les délais</small>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-9 p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold">Mes Tâches</h4>
+            <a href="/projects/" class="btn btn-primary btn-sm">
+                <i class="bi bi-folder me-1"></i>Mes Projets
+            </a>
+        </div>
+
+        <!-- Cartes Résumé -->
+        <div class="row g-2 mb-3">
+            <div class="col-4">
+                <div class="card text-center p-2" style="border-left: 4px solid #ffc107;">
+                    <strong>{{ tasks|length }}</strong><small class="text-muted d-block">Total</small>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="card text-center p-2" style="border-left: 4px solid #0d6efd;">
+                    <strong>{{ tasks_in_progress }}</strong><small class="text-muted d-block">En cours</small>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="card text-center p-2" style="border-left: 4px solid #198754;">
+                    <strong>{{ tasks_done }}</strong><small class="text-muted d-block">Terminées</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+        {% for task in tasks %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="card-title fw-bold">{{ task.title }}</h6>
+                            {% if task.status == 'todo' %}
+                                <span class="badge bg-warning text-dark">À faire</span>
+                            {% elif task.status == 'in_progress' %}
+                                <span class="badge bg-primary">En cours</span>
+                            {% else %}
+                                <span class="badge bg-success">Terminé</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-muted small">{{ task.description|truncatechars:80 }}</p>
+                        <small class="text-muted">
+                            <i class="bi bi-calendar me-1"></i>{{ task.deadline }}
+                            | <i class="bi bi-folder me-1"></i>{{ task.project.title }}
+                        </small>
+                        {% if task.assigned_to == user or task.project.creator == user %}
+                        <form method="post" action="/tasks/{{ task.id }}/update/" class="mt-2">
+                            {% csrf_token %}
+                            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                <option value="todo" {% if task.status == 'todo' %}selected{% endif %}>À faire</option>
+                                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>En cours</option>
+                                <option value="done" {% if task.status == 'done' %}selected{% endif %}>Terminé</option>
+                            </select>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12"><p class="text-muted">Aucune tâche trouvée.</p></div>
+        {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
